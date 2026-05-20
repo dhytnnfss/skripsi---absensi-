@@ -45,15 +45,7 @@
             {{-- Tombol Aksi (Export) --}}
             <div class="flex space-x-3 mt-4 lg:mt-0">
                 
-                {{-- EXPORT EXCEL --}}
-                <form action="{{ route('report.export.excel') }}" method="GET" class="inline-flex">
-                    <input type="hidden" name="class_id" value="{{ request('class_id') }}">
-                    <input type="hidden" name="start_date" value="{{ $startDate->format('Y-m-d') }}">
-                    <input type="hidden" name="end_date" value="{{ $endDate->format('Y-m-d') }}">
-                    <button type="submit" class="inline-flex items-center px-4 py-2 text-sm font-bold rounded-xl shadow-sm text-white bg-green-500 hover:bg-green-600 transition duration-150 transform hover:-translate-y-0.5">
-                        <i class="fas fa-file-excel mr-2"></i> Excel
-                    </button>
-                </form>
+            
                 
                 {{-- EXPORT PDF --}}
                 <form action="{{ route('report.export.pdf') }}" method="GET" class="inline-flex" target="_blank">
@@ -64,6 +56,17 @@
                         <i class="fas fa-file-pdf mr-2"></i> PDF
                     </button>
                 </form>
+
+                {{-- EXPORT EXCEL --}}
+                <form action="{{ route('report.export.excel') }}" method="GET" class="inline-flex">
+                    <input type="hidden" name="class_id" value="{{ request('class_id') }}">
+                    <input type="hidden" name="start_date" value="{{ $startDate->format('Y-m-d') }}">
+                    <input type="hidden" name="end_date" value="{{ $endDate->format('Y-m-d') }}">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 text-sm font-bold rounded-xl shadow-sm text-white bg-green-500 hover:bg-green-600 transition duration-150 transform hover:-translate-y-0.5">
+                        <i class="fas fa-file-excel mr-2"></i> Excel
+                    </button>
+                </form>
+
                 
                 <a href="{{ route('report.index') }}" class="inline-flex items-center px-4 py-2 text-sm font-bold rounded-xl shadow-sm text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 transition duration-150">
                     <i class="fas fa-arrow-left mr-2"></i> Kembali
@@ -113,11 +116,12 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @php
                                         $statusStyles = [
-                                            'Hadir' => 'bg-green-100 text-green-700',
+                                            'Hadir'     => 'bg-green-100 text-green-700',
                                             'Terlambat' => 'bg-amber-100 text-amber-700',
-                                            'Absen' => 'bg-red-100 text-red-700',
-                                            'Izin' => 'bg-blue-100 text-blue-700',
-                                            'Sakit' => 'bg-purple-100 text-purple-700',
+                                            'Alpha'     => 'bg-red-100 text-red-700',
+                                            'Absen'     => 'bg-red-100 text-red-700',
+                                            'Izin'      => 'bg-blue-100 text-blue-700',
+                                            'Sakit'     => 'bg-cyan-100 text-cyan-700',
                                         ];
                                         $style = $statusStyles[$absence->status] ?? 'bg-gray-100 text-gray-600';
                                     @endphp

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use Carbon\Carbon;
 use App\Models\Absence;
 use App\Models\Student;
+use App\Models\Holiday;
 use Barryvdh\DomPDF\Facade\Pdf; 
 use App\Models\ClassModel;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\AbsenceReportExport; 
-use Illuminate\Support\Facades\DB; 
+use Illuminate\Support\Facades\DB;
+use App\Exports\AbsenceRekapExport;
 
 class ReportController extends Controller
 {
@@ -42,6 +44,28 @@ class ReportController extends Controller
               
         return $query->get();
     }
+
+    private function getRekapData(Carbon $startDate, Carbon $endDate, $classId = null)
+{
+    $absences = $this->getReportData($startDate, $endDate, $classId);
+
+    return $absences
+        ->groupBy('student_id')
+        ->map(function ($records) {
+            $student = $records->first()->student;
+            return [
+                'student'   => $student,
+                'kelas'     => $student->class->name ?? '-',
+                'hadir'     => $records->where('status', 'Hadir')->count(),
+                'terlambat' => $records->where('status', 'Terlambat')->count(),
+                'sakit'     => $records->where('status', 'Sakit')->count(),
+                'izin'      => $records->where('status', 'Izin')->count(),
+                'alpha'     => $records->whereIn('status', ['Alpha', 'Alpa'])->count(),
+                'total'     => $records->count(),
+            ];
+        })
+        ->values();
+}
     
     // -----------------------------------------------------------------
     // SUPER ADMIN REPORTS
@@ -112,9 +136,33 @@ class ReportController extends Controller
 
         $fileName = "Laporan_Absensi_{$className}_{$startDate->format('Ymd')}_to_{$endDate->format('Ymd')}.xlsx";
 
-        return Excel::download(new AbsenceReportExport($absences), $fileName);
+        
+       return Excel::download(new AbsenceReportExport($absences, $startDate, $endDate, $className), $fileName);
     }
 
+    public function exportExcelRekap(Request $request)
+{
+    $request->validate([
+        'start_date' => 'required|date',
+        'end_date'   => 'required|date|after_or_equal:start_date',
+        'class_id'   => 'nullable|exists:classes,id',
+    ], [
+        'start_date.required'     => 'Tanggal awal wajib diisi.',
+        'end_date.required'       => 'Tanggal akhir wajib diisi.',
+        'end_date.after_or_equal' => 'Tanggal akhir tidak valid.',
+    ]);
+
+    $startDate = Carbon::parse($request->start_date)->startOfDay();
+    $endDate   = Carbon::parse($request->end_date)->endOfDay();
+    $classId   = $request->class_id;
+
+    $rekap     = $this->getRekapData($startDate, $endDate, $classId);
+    $className = $classId ? ClassModel::find($classId)->name : 'Semua-Kelas';
+
+    $fileName  = "Rekap_Absensi_{$className}_{$startDate->format('Ymd')}_to_{$endDate->format('Ymd')}.xlsx";
+
+    return Excel::download(new AbsenceRekapExport($rekap, $startDate, $endDate, $className), $fileName);
+}
     /**
      * Export laporan ke PDF.
      */
@@ -174,7 +222,7 @@ class ReportController extends Controller
     /**
      * Menampilkan hasil laporan absensi untuk Wali Kelas.
      */
-    public function walikelasGenerate(Request $request)
+   public function walikelasGenerate(Request $request)
     {
         $user = Auth::user();
         $class = $user->homeroomTeacher->class ?? null;
@@ -190,10 +238,55 @@ class ReportController extends Controller
 
         $startDate = Carbon::parse($request->start_date)->startOfDay();
         $endDate = Carbon::parse($request->end_date)->endOfDay();
-        $classId = $class->id; // Filter kelas otomatis
+        $classId = $class->id;
+
+        // ============================================================
+        // AUTO-ALFA: Hanya proses jika laporan mencakup hari ini
+        // ============================================================
+            $today = Carbon::today();
+
+            // Skip auto-alfa kalau weekend atau hari libur
+            $isWeekend = $today->isWeekend();
+           $isHoliday = Holiday::where('date', $today->format('Y-m-d'))->exists();
+
+            if ($startDate->lte($today) && $endDate->gte($today) && !$isWeekend && !$isHoliday) {
+
+                $classDismissalTime = $class->dismissal_time
+                ? substr($class->dismissal_time, 0, 5)
+                : null;
+
+            $endTimeSetting = $classDismissalTime
+                ?? \App\Models\Setting::where('key', 'attendance_end_time')->value('value')
+                ?? '15:00';
+
+            $jamPulang = Carbon::parse($today->format('Y-m-d') . ' ' . $endTimeSetting);
+
+            if (Carbon::now()->greaterThanOrEqualTo($jamPulang)) {
+
+                $students = Student::where('class_id', $classId)
+                    ->where('status', 'active')
+                    ->get();
+
+                foreach ($students as $student) {
+                    $sudahAbsen = Absence::where('student_id', $student->id)
+                        ->whereDate('attendance_time', $today)
+                        ->exists();
+
+                    if (!$sudahAbsen) {
+                        Absence::create([
+                            'student_id'      => $student->id,
+                            'attendance_time' => $jamPulang,
+                            'status'          => 'Alpha',
+                            'recorded_by'     => 'System Auto',
+                        ]);
+                    }
+                }
+            }
+        }
+        // ============================================================
 
         $absences = $this->getReportData($startDate, $endDate, $classId);
-        
+
         return view('walikelas.reports.result', compact('absences', 'startDate', 'endDate', 'class'));
     }
 }

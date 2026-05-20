@@ -10,14 +10,20 @@ class Absence extends Model
     use HasFactory;
 
     protected $fillable = [
-        'student_id', 
-        'attendance_time',
-        'checkout_time', 
-        'status', 
-        'late_duration', 
-        'reason', 
-        'recorded_by'
-    ];
+    'student_id', 
+    'attendance_time',
+    'checkout_time', 
+    'status', 
+    'late_duration', 
+    'reason', // 🔒 Biarkan ini tetep 'reason' sesuai database aslimu
+    'notes',
+    'recorded_by',
+
+    // 🌟 Cuma nambahin 3 baris log audit ini di bawahnya:
+    'is_manual_corrected',
+    'corrected_by',
+    'correction_note'
+];
 
     protected $casts = [
         'attendance_time' => 'datetime',

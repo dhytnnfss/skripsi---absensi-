@@ -93,31 +93,28 @@
                             </div>
                         </div>
                     
+                        {{-- ganti bagian div tombol yang ada di bawah form --}}
                         <div class="pt-6 border-t border-gray-100 mt-6 flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 justify-end items-center">
+                            
                             {{-- Tombol Tampilkan Laporan --}}
-                            <button type="submit" 
+                            <button type="submit"
                                     class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-bold rounded-xl shadow-lg 
-                                           text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 
-                                           focus:ring-4 focus:ring-purple-500/50 transition duration-150 transform hover:-translate-y-0.5" 
+                                        text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 
+                                        focus:ring-4 focus:ring-purple-500/50 transition duration-150 transform hover:-translate-y-0.5"
                                     id="submitFilterBtn">
                                 <i class="fas fa-search mr-2"></i> Tampilkan Laporan
                             </button>
-                            
-                            {{-- Tombol Export Excel --}}
-                            <button type="button" id="exportExcelBtn" 
-                                    class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-bold rounded-xl shadow-md 
-                                           text-white bg-green-500 hover:bg-green-600 focus:ring-4 focus:ring-green-500/50 transition duration-150 transform hover:-translate-y-0.5">
-                                <i class="fas fa-file-excel mr-2"></i> Export Excel
+
+                            {{-- Tombol Unduh Rekap Excel --}}
+                            <button type="button" id="btnRekapExcel"
+                                    class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-bold rounded-xl shadow-lg 
+                                        text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 
+                                        focus:ring-4 focus:ring-green-500/50 transition duration-150 transform hover:-translate-y-0.5">
+                                <i class="fas fa-file-excel mr-2"></i> Unduh Rekap Absensi
                             </button>
+
                         </div>
-                    </form>
-                    
-                    {{-- Form Tersembunyi untuk Export --}}
-                    <form action="{{ route('report.export.excel') }}" method="GET" id="exportForm" class="hidden">
-                        <input type="hidden" name="class_id" id="export_class_id">
-                        <input type="hidden" name="start_date" id="export_start_date">
-                        <input type="hidden" name="end_date" id="export_end_date">
-                    </form>
+                     </form>
                 </div>
             </div>
         </div>
@@ -145,7 +142,7 @@
                              </div>
                             <div>
                                 <strong class="block text-gray-800">Export Excel</strong>
-                                <span class="text-xs">Unduh laporan lengkap dalam format .xlsx untuk diolah lebih lanjut.</span>
+                                <span class="text-xs">Unduh rekap absensi dalam format .xlsx untuk diolah lebih lanjut.</span>
                             </div>
                         </div>
                     </div>
@@ -160,65 +157,66 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     $(function () {
-        // Initialize Select2 with Bootstrap 4 theme
-        $('.select2-form-control').select2({ theme: 'bootstrap4', placeholder: '-- Semua Kelas --', allowClear: true });
+       // Initialize Select2 with Bootstrap 4 theme
+        $('.select2-form-control').select2({ theme: 'bootstrap4' });
         
-        // Custom styling fix for Select2 container to match Tailwind input height
-        $('.select2-container .select2-selection--single').css('height', '50px');
-        $('.select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered').css({
-            'line-height': '48px',
-            'padding-left': '1rem' 
-        });
-
-        // Function: Sync values & Submit Export
-        function syncAndSubmitExport() {
-            const classId = $('#class_id').val() || '';
-            const startDate = $('#start_date').val(); 
-            const endDate = $('#end_date').val(); 
-            
-            if (!startDate || !endDate) {
-                 Swal.fire({
-                    icon: 'warning',
-                    title: 'Filter Belum Lengkap',
-                    text: 'Harap isi "Dari Tanggal" dan "Sampai Tanggal" terlebih dahulu.',
-                    confirmButtonColor: '#6366f1'
-                });
-                return false;
-            }
-
-            $('#export_class_id').val(classId);
-            $('#export_start_date').val(startDate);
-            $('#export_end_date').val(endDate);
-
-            $('#exportForm').submit();
-        }
         
-        // Event Listener: Export Button
-        $('#exportExcelBtn').on('click', function(e) {
-            e.preventDefault(); 
-            syncAndSubmitExport();
-        });
-        
-        // Event Listener: Submit Loading State
-        $('#filterForm').on('submit', function() {
-            if (this.checkValidity()) {
-                 $('#submitFilterBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i> Memuat...');
-            }
-        });
     });
+
+    $('#btnRekapExcel').on('click', function () {
+    const startDate = $('#start_date').val();
+    const endDate   = $('#end_date').val();
+    const classId   = $('#class_id').val();
+
+    if (!startDate || !endDate) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Filter Belum Lengkap',
+            text: 'Harap isi tanggal awal dan tanggal akhir terlebih dahulu.',
+            confirmButtonColor: '#7c3aed',
+        });
+        return;
+    }
+
+    const params = new URLSearchParams({
+        start_date: startDate,
+        end_date:   endDate,
+        ...(classId && { class_id: classId }),
+    });
+
+    window.location.href = '{{ route("report.export.excel-rekap") }}?' + params.toString();
+});
 </script>
 @stop
 
 @section('css')
 <style>
-/* CSS Override untuk Select2 agar selaras dengan input Tailwind */
+/* CSS Override total biar Select2 rapi & panah presisi di dalam kotak */
 .select2-container--bootstrap4 .select2-selection--single {
-    border: 1px solid #e5e7eb !important; /* border-gray-200 */
-    border-radius: 0.75rem !important; /* rounded-xl */
-    background-color: #f9fafb !important; /* bg-gray-50 */
+    height: 50px !important; 
+    border: 1px solid #e5e7eb !important; 
+    border-radius: 0.75rem !important; 
+    background-color: #f9fafb !important; 
+    position: relative !important;
 }
+.select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+    line-height: 48px !important; 
+    padding-left: 1rem !important;
+    color: #1f2937 !important;
+}
+
+/* 🌟 KUNCI PERBAIKAN: Memaksa panah dropdown masuk & center di dalam kotak 🌟 */
+.select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+    height: 50px !important;      /* Samakan tinggi dengan box biar seimbang */
+    top: 0 !important;             /* Reset posisi dari atas biar gak melayang keluar */
+    right: 12px !important;        /* Kasih space/jarak aman dari dinding kanan kotak */
+    position: absolute !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
 .select2-container--bootstrap4 .select2-selection--single:focus {
-    border-color: #a855f7 !important; /* border-purple-500 */
+    border-color: #a855f7 !important; 
     box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.1) !important;
 }
 </style>

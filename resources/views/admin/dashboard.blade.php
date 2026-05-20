@@ -126,17 +126,20 @@
     </form>
 </div>
 
-        {{-- 2. GRAFIK BATANG (Didekatkan ke Filter) --}}
-        <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6" data-aos="fade-up">
+            {{-- 2. GRAFIK BATANG (Versi Stabil Tanpa Bentrok Animasi) --}}
+        <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-6">
             <h3 class="font-bold text-gray-800 mb-6 flex items-center text-lg">
                 <span class="bg-indigo-100 p-2 rounded-lg mr-3 text-indigo-600"><i class="fas fa-chart-bar"></i></span>
                 Tren Kehadiran (7 Hari Terakhir)
             </h3>
-            <div style="height: 400px;"> {{-- Tinggi grafik dibuat lebih besar --}}
+
+            {{-- Pastikan pembungkus canvas ini bersih dan berukuran kaku --}}
+            <div class="relative" style="height: 380px; min-height: 380px; display: block; width: 100%;"> 
                 <canvas id="adminTrendChart"></canvas>
             </div>
         </div>
     </div>
+
 
     {{-- KOLOM KANAN (SEMPIT): Live Timeline & Quick Actions --}}
     <div class="lg:col-span-1 space-y-6">
@@ -185,56 +188,152 @@
 @stop
 
 @section('js')
-{{-- SweetAlert JS dan Logika Session Flash (TIDAK DIUBAH) --}}
+{{-- Load Chart.js dari CDN resmi --}}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const ctxTrend = document.getElementById('adminTrendChart');
-if (ctxTrend) {
-    new Chart(ctxTrend, {
-        type: 'bar',
-        data: {
-            labels: {!! json_encode($grafikTanggal) !!},
-            datasets: [
-                {
-                    label: 'Hadir',
-                    data: {!! json_encode($grafikHadir) !!},
-                    backgroundColor: '#10B981', // Hijau
-                    borderRadius: 5
-                },
-                {
-                    label: 'Terlambat',
-                    data: {!! json_encode($grafikTerlambat) !!},
-                    backgroundColor: '#F59E0B', // Orange (Sesuai kesepakatan) [cite: 221]
-                    borderRadius: 5
-                },
-                {
-                    label: 'Izin/Sakit',
-                    data: {!! json_encode($grafikIzinSakit) !!},
-                    backgroundColor: '#3B82F6', // Biru (Sesuai kesepakatan) [cite: 222]
-                    borderRadius: 5
-                },
-                {
-                    label: 'Alpha',
-                    data: {!! json_encode($grafikAlpha) !!},
-                    backgroundColor: '#EF4444', // Merah
-                    borderRadius: 5
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: { grid: { display: false } },
-                y: { beginAtZero: true, ticks: { stepSize: 1 } }
-            }
-        }
-    });
-}
+window.onload = function () {
+    const canvasTrend = document.getElementById('adminTrendChart');
     
-});
+    if (canvasTrend) {
+        const ctx = canvasTrend.getContext('2d');
+        
+        try {
+            // Fungsi pengubah {} (Object) menjadi [] (Array) murni
+            function pastikanArray(data) {
+                if (!data) return [];
+                return Array.isArray(data) ? data : Object.values(data);
+            }
 
+            let dataTanggal = pastikanArray({!! json_encode($grafikTanggal ?? []) !!});
+            let dataHadir = pastikanArray({!! json_encode($grafikHadir ?? []) !!});
+            let dataTerlambat = pastikanArray({!! json_encode($grafikTerlambat ?? []) !!});
+            let dataIzinSakit = pastikanArray({!! json_encode($grafikIzinSakit ?? []) !!});
+            let dataAlpha = pastikanArray({!! json_encode($grafikAlpha ?? []) !!});
+
+            if (window.myAttendanceChart) {
+                window.myAttendanceChart.destroy();
+            }
+
+            // Pengaturan Kelengkungan Sudut Atas Batang Saja (Bawah Tetap Rata)
+            const borderStyle = {
+                topLeft: 6,
+                topRight: 6,
+                bottomLeft: 0,
+                bottomRight: 0
+            };
+
+            window.myAttendanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dataTanggal,
+                    datasets: [
+                        {
+                            label: 'Hadir',
+                            data: dataHadir,
+                            backgroundColor: '#10B981', // Emerald 500
+                            borderRadius: borderStyle,
+                            maxBarThickness: 16, // Biar ukuran batang stabil & rapi
+                        },
+                        {
+                            label: 'Terlambat',
+                            data: dataTerlambat,
+                            backgroundColor: '#F59E0B', // Amber 500
+                            borderRadius: borderStyle,
+                            maxBarThickness: 16,
+                        },
+                        {
+                            label: 'Izin/Sakit',
+                            data: dataIzinSakit,
+                            backgroundColor: '#3B82F6', // Blue 500
+                            borderRadius: borderStyle,
+                            maxBarThickness: 16,
+                        },
+                        {
+                            label: 'Alpha',
+                            data: dataAlpha,
+                            backgroundColor: '#EF4444', // Red 500
+                            borderRadius: borderStyle,
+                            maxBarThickness: 16,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        // Desain Legenda Atas
+                        legend: {
+                            position: 'top',
+                            align: 'center', // Merapat ke kanan atas biar estetik
+                            labels: {
+                                usePointStyle: true, // Mengubah kotak kaku jadi lingkaran kecil
+                                pointStyle: 'circle',
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                padding: 20,
+                                font: {
+                                    family: "'Plus Jakarta Sans', 'Inter', sans-serif",
+                                    size: 12,
+                                    weight: '600'
+                                },
+                                color: '#64748B' // Slate 500
+                            }
+                        },
+                        // Desain Kotak Detail saat di-Hover (Tooltip)
+                        tooltip: {
+                            backgroundColor: '#0F172A', // Slate 900 (Mewah)
+                            padding: 12,
+                            cornerRadius: 12, // Melengkung halus
+                            usePointStyle: true,
+                            titleFont: {
+                                family: "'Plus Jakarta Sans', sans-serif",
+                                size: 13,
+                                weight: '700'
+                            },
+                            bodyFont: {
+                                family: "'Plus Jakarta Sans', sans-serif",
+                                size: 12
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { display: false }, // Sembunyikan garis vertikal biar clean
+                            ticks: {
+                                font: {
+                                    family: "'Plus Jakarta Sans', sans-serif",
+                                    size: 11,
+                                    weight: '600'
+                                },
+                                color: '#94A3B8' // Slate 400
+                            }
+                        },
+                        y: { 
+                            beginAtZero: true, 
+                            grid: {
+                                color: '#F1F5F9', // Garis horizontal super tipis & lembut
+                                drawBorder: false
+                            },
+                            ticks: { 
+                                stepSize: 1, 
+                                precision: 0,
+                                font: {
+                                    family: "'Plus Jakarta Sans', sans-serif",
+                                    size: 11
+                                },
+                                color: '#94A3B8'
+                            } 
+                        }
+                    }
+                }
+            });
+            
+            console.log("Grafik versi premium sukses digambar!");
+        } catch (error) {
+            console.error("Gagal memoles grafik:", error);
+        }
+    }
+};
 </script>
 @stop

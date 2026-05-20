@@ -26,26 +26,40 @@
     {{-- Styles & Scripts --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
-    <style>
+        <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         
+        /* Background Gradasi Navy Mewah */
+        .bg-dark-gradient {
+            background: linear-gradient(135deg, #060b19 0%, #0f172a 50%, #020617 100%);
+            background-attachment: fixed;
+        }
+
+        /* Efek Cahaya di Belakang */
+        .glow-orb {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+        }
+
+        /* Kotak Kaca (Glassmorphism) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
         .scrolled-nav {
-            background-color: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            padding-top: 0.5rem;
-            padding-bottom: 0.5rem;
+            background-color: rgba(6, 11, 25, 0.8) !important;
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
         }
 
-        .bg-pattern {
-            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%236366f1' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-        }
-
-        .hero-gradient {
-            background: linear-gradient(135deg, #ffffff 0%, #f0f4ff 100%);
-        }
-
-        /* ANIMASI */
         @keyframes float {
             0% { transform: translateY(0px); }
             50% { transform: translateY(-15px); }
@@ -55,14 +69,15 @@
     </style>
 </head>
 
-<body class="antialiased text-slate-800 bg-white overflow-x-hidden bg-pattern"
+    <body class="antialiased text-slate-300 bg-dark-gradient overflow-x-hidden"
      x-data="{ scrolled: false, activeSection: 'home' }" @scroll.window="scrolled = (window.pageYOffset > 20)">
 
 {{-- LOADER --}}
 @include('layouts.partials.loader')
 
-        {{-- NAVBAR DENGAN DETEKSI HALAMAN AKTIF --}}
-<nav :class="{ 'scrolled-nav py-3': scrolled, 'py-6': !scrolled }" 
+        {{-- NAVBAR DENGAN DETEKSI HALAMAN AKTIF & MOBILE MENU --}}
+<nav x-data="{ mobileMenuOpen: false }"
+     :class="{ 'scrolled-nav py-3': scrolled, 'py-6': !scrolled, 'bg-white/95 backdrop-blur-md shadow-sm': mobileMenuOpen }" 
      class="fixed top-0 w-full z-50 transition-all duration-300"
      x-init="
         const observer = new IntersectionObserver((entries) => {
@@ -75,363 +90,368 @@
     <div class="container mx-auto px-6 lg:px-12">
         <div class="flex items-center justify-between">
             {{-- Logo --}}
-            <a href="#" @click="activeSection = 'home'" class="flex items-center gap-3 group">
-                <div class="bg-indigo-600 p-2 rounded-xl group-hover:rotate-12 transition-transform shadow-lg shadow-indigo-200">
+            <a href="#" @click="activeSection = 'home'" class="flex items-center gap-3 group z-50">
+               <div class="bg-indigo-600 p-2 rounded-xl group-hover:rotate-12 transition-transform">
                    <img src="{{ $finalLogo }}" class="w-8 h-8 object-contain bg-white rounded-lg p-0.5">
                 </div>
                 <div>
-                    <span class="block text-xl font-extrabold text-slate-900 tracking-tight leading-none">{{ $schoolName }}</span>
+                    <span class="block text-xl font-extrabold text-white tracking-tight leading-none">{{ $schoolName }}</span>
                     <span class="text-[9px] font-bold text-indigo-500 tracking-[0.2em] uppercase">Sistem Absensi Digital</span>
                 </div>
             </a>
 
-            {{-- Desktop Menu Interaktif --}}
+            {{-- Tombol Hamburger untuk HP --}}
+            <div class="md:hidden flex items-center z-50">
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-slate-600 hover:text-indigo-600 focus:outline-none p-2">
+                    <i class="fas text-2xl transition-all duration-300" :class="mobileMenuOpen ? 'fa-times rotate-90' : 'fa-bars'"></i>
+                </button>
+            </div>
+
+            {{-- Desktop Menu (Hanya tampil di Laptop) --}}
             <div class="hidden md:flex items-center space-x-2">
-                {{-- Beranda --}}
-                <a href="#" 
-                   @click="activeSection = 'home'"
-                   :class="activeSection === 'home' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50'"
+                <a href="#" @click="activeSection = 'home'"
+                   :class="activeSection === 'home' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-50'"
                    class="group flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-2xl transition-all duration-300">
                     <i class="fas fa-home-alt text-base transition-transform group-hover:scale-110" :class="activeSection === 'home' ? 'opacity-100' : 'opacity-40'"></i>
                     <span>Beranda</span>
                 </a>
 
-                {{-- Tentang Kami --}}
-                <a href="#tentang" 
-                   @click="activeSection = 'tentang'"
-                   :class="activeSection === 'tentang' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50'"
+                <a href="#tentang" @click="activeSection = 'tentang'"
+                   :class="activeSection === 'tentang' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-50'"
                    class="group flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-2xl transition-all duration-300">
                     <i class="fas fa-layer-group text-base transition-transform group-hover:scale-110" :class="activeSection === 'tentang' ? 'opacity-100' : 'opacity-40'"></i>
                     <span>Tentang Kami</span>
                 </a>
 
-                {{-- Fitur --}}
-                <a href="#fitur" 
-                   @click="activeSection = 'fitur'"
-                   :class="activeSection === 'fitur' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50'"
+                <a href="#fitur" @click="activeSection = 'fitur'"
+                   :class="activeSection === 'fitur' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-50'"
                    class="group flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-2xl transition-all duration-300">
                     <i class="fas fa-rocket text-base transition-transform group-hover:scale-110" :class="activeSection === 'fitur' ? 'opacity-100' : 'opacity-40'"></i>
                     <span>Fitur</span>
                 </a>
 
-                <div class="h-8 w-[1px] bg-slate-100 mx-4"></div>
+                <div class="h-8 w-[1px] bg-slate-200 mx-4"></div>
 
-                @auth
-                    <a href="{{ route('dashboard') }}" class="px-7 py-3 text-sm font-bold text-white bg-indigo-600 rounded-2xl hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all transform hover:-translate-y-1 active:scale-95">
-                        <i class="fas fa-grid-2 mr-2"></i> Dashboard
-                    </a>
-                @else
-                    <a href="{{ route('login') }}" class="px-8 py-3 text-sm font-bold text-white bg-indigo-600 rounded-2xl hover:bg-indigo-700 shadow-lg shadow-indigo-100 transition-all transform hover:-translate-y-1 active:scale-95">
-                        <i class="fas fa-sign-in-alt mr-2"></i> Masuk
-                    </a>
-                @endauth
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="px-7 py-3 text-sm font-bold text-white bg-indigo-600 rounded-2xl hover:bg-indigo-700 transition-all transform hover:-translate-y-1 active:scale-95">
+                            <i class="fas fa-grid-2 mr-2"></i> Dashboard
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" class="px-8 py-3 text-sm font-bold text-white bg-indigo-600 rounded-2xl hover:bg-indigo-700 transition-all transform hover:-translate-y-1 active:scale-95">
+                            <i class="fas fa-sign-in-alt mr-2"></i> Masuk
+                        </a>
+                    @endauth
             </div>
+        </div>
+
+        {{-- Mobile Menu (Muncul saat tombol hamburger diklik di HP) --}}
+        <div x-show="mobileMenuOpen" 
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 -translate-y-4"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 -translate-y-4"
+             class="md:hidden absolute top-full left-0 w-full bg-white shadow-2xl border-t border-slate-100 flex flex-col py-4 px-6 space-y-2 mt-2 pb-6 rounded-b-3xl"
+             style="display: none;">
+            
+            <a href="#" @click="activeSection = 'home'; mobileMenuOpen = false"
+               :class="activeSection === 'home' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-600'"
+               class="px-5 py-4 rounded-xl font-bold transition-all flex items-center hover:bg-slate-50">
+               <i class="fas fa-home-alt w-8 text-center"></i> Beranda
+            </a>
+
+            <a href="#tentang" @click="activeSection = 'tentang'; mobileMenuOpen = false"
+               :class="activeSection === 'tentang' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-600'"
+               class="px-5 py-4 rounded-xl font-bold transition-all flex items-center hover:bg-slate-50">
+               <i class="fas fa-layer-group w-8 text-center"></i> Tentang Kami
+            </a>
+
+            <a href="#fitur" @click="activeSection = 'fitur'; mobileMenuOpen = false"
+               :class="activeSection === 'fitur' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-600'"
+               class="px-5 py-4 rounded-xl font-bold transition-all flex items-center hover:bg-slate-50">
+               <i class="fas fa-rocket w-8 text-center"></i> Fitur
+            </a>
+
+            <div class="h-[1px] bg-slate-100 my-4"></div>
+
+            @auth
+                <a href="{{ route('dashboard') }}" class="w-full flex items-center justify-center py-4 text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all">
+                    <i class="fas fa-grid-2 mr-2"></i> Buka Dashboard
+                </a>
+            @else
+                <a href="{{ route('login') }}" class="w-full flex items-center justify-center py-4 text-base font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Masuk Sekarang
+                </a>
+            @endauth
         </div>
     </div>
 </nav>
 
-{{-- HERO SECTION --}}
-<section id="home" class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 hero-gradient">
+        {{-- HERO SECTION (DARK GRADIENT & GLOWING MOCKUP) --}}
+<section id="home" class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
+    {{-- Efek Glow Gradasi di Belakang --}}
+    <div class="glow-orb top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+
     <div class="container mx-auto px-6 lg:px-12 relative z-10">
-        <div class="grid lg:grid-cols-2 gap-16 items-center">
+            <div class="flex flex-col items-center justify-center text-center gap-12">
             
-            {{-- Konten Kiri --}}
-            <div class="text-left">
-                <div class="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 text-indigo-600 px-4 py-2 rounded-full text-xs font-bold mb-6">
+            {{-- KONTEN TEKS (SEKARANG FULL RATA TENGAH) --}}
+            <div class="w-full max-w-3xl mx-auto flex flex-col items-center">
+                <div class="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 px-4 py-2 rounded-full text-xs font-bold mb-6 shadow-[0_0_15px_rgba(99,102,241,0.2)]">
                     <span class="relative flex h-2 w-2">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
                     </span>
-                    E-ABSENSI
+                    E-ABSENSI SISWA
                 </div>
-                <h1 class="text-5xl lg:text-6xl font-extrabold text-slate-900 mb-6 leading-[1.1]">
-                    ABSENSI SISWA <br>
-                    <span class="text-indigo-600">MI Nurul Amin</span>
+                
+                <h1 class="text-4xl lg:text-6xl font-extrabold text-white mb-6 leading-[1.15] tracking-tight text-center">
+                    ABSENSI QR-CODE SISWA <br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-blue-400 drop-shadow-md">
+                        TERINTEGRASI
+                    </span>
                 </h1>
-                <p class="text-lg text-slate-500 mb-10 max-w-lg leading-relaxed">
+                
+                <p class="text-base lg:text-lg text-slate-400/90 mb-10 max-w-2xl mx-auto leading-relaxed font-normal text-center">
                     Mewujudkan transparansi kehadiran siswa melalui integrasi sistem QR Code dan layanan pesan otomatis demi efisiensi komunikasi antara sekolah dan orang tua.
                 </p>
-                <div class="flex flex-wrap gap-4">
-                    <a href="{{ route('login') }}" class="inline-flex items-center justify-center px-6 py-3 border-2 border-[#5a56e0] text-[#5a56e0] rounded-xl font-medium hover:bg-[#5a56e0] hover:text-white transition-all duration-300 active:scale-95 group">
-                        <i class="fas fa-qrcode mr-3 text-[#5a56e0] group-hover:text-white"></i>
-                         Mulai Presensi
+                
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center w-full sm:w-auto">
+                    <a href="{{ route('login') }}" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-xl font-bold hover:from-indigo-500 hover:to-blue-500 transition-all duration-300 shadow-[0_0_20px_rgba(79,70,229,0.4)] active:scale-95 group">
+                        <i class="fas fa-qrcode mr-3"></i> Mulai Presensi
                     </a>
-                    <a href="#fitur" class="inline-flex items-center justify-center px-6 py-3 border-2 border-[#5a56e0] text-[#5a56e0] rounded-xl font-medium hover:bg-[#5a56e0] hover:text-white transition-all duration-300 active:scale-95 group">
+                    <a href="#fitur" class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 glass-card text-white rounded-xl font-bold hover:bg-white/10 transition-all duration-300 active:scale-95 group">
+                        <i class="fas fa-rocket mr-3 text-indigo-400 group-hover:rotate-12 transition-transform"></i> 
                         Pelajari Fitur
                     </a>
                 </div>
             </div>
-                    {{-- Visual Kanan --}}
-            <div class="relative hidden lg:block">
-                <div class="animate-float relative z-20">
-                    {{-- Bingkai Putih Clean ala Apple/Tablet --}}
-                    <div class="bg-white p-3 rounded-[2.5rem] shadow-2xl border border-slate-100">
-                        {{-- Pembungkus Gambar Biar Lengkungannya Rapi --}}
-                        <div class="rounded-[2rem] overflow-hidden bg-indigo-50">
-                            <img src="{{ asset('images/ilustrasi-sekolah.png') }}" 
-                                 class="w-full max-w-lg mx-auto object-cover hover:scale-105 transition-transform duration-700" 
-                                 alt="Ilustrasi Absensi Siswa">
-                        </div>
-                    </div>
-                </div>
-                {{-- Decorative blobs --}}
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-indigo-400 rounded-full blur-[100px] opacity-20 -z-10"></div>
-            </div>
 
-                        </div>
-                    </div>
-                </div>
-                {{-- Decorative blobs --}}
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-indigo-400 rounded-full blur-[100px] opacity-20 -z-10"></div>
-            </div>
-</section>
-
-{{-- SECTION: TENTANG KAMI (DENGAN SLIDER MODERN) --}}
-<section id="tentang" class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 hero-gradient">
-    <div class="container mx-auto px-6 lg:px-12">
-        
-        {{-- Header Section (Rapi & Center) --}}
-        <div class="max-w-3xl mx-auto text-center mb-16" data-aos="fade-up">
-            <div class="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 text-indigo-600 px-4 py-2 rounded-full text-[10px] font-extrabold mb-6 tracking-widest uppercase">
-                <i class="fas fa-heart text-[8px]"></i>
-                Mengenal Kami
-            </div>
-            <h2 class="text-4xl lg:text-5xl font-extrabold text-slate-900 mb-6 tracking-tight leading-tight">
-                Lebih Dekat dengan <br> 
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500">
-                    Sistem E-Absensi
-                </span>
-            </h2>
-        </div>
-
-            {{-- Tentang Slider Container (VERSI ULTRA CLEAN & SUBTLE SHADOW) --}}
-<div x-data="{ 
-        aboutActive: 0, 
-        total: 3
-    }" 
-    x-init="setInterval(() => { aboutActive = (aboutActive + 1) % total }, 5000)"
-    class="relative max-w-6xl mx-auto px-4">
-    
-    <div class="relative overflow-hidden">
-        <div class="flex transition-transform duration-1000 ease-in-out" 
-             :style="`transform: translateX(-${aboutActive * 100}%)`"
-             style="width: 100%;">
-            
-            {{-- Slide 1: Visi Digitalisasi --}}
-            <div class="w-full flex-shrink-0 px-4">
-                <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+            {{-- VISUAL MOCKUP WINDOW (SEKARANG TURUN DI BAWAH TEKS) --}}
+            <div class="w-full flex justify-center relative mt-6">
+                <div class="relative w-full max-w-2xl z-20">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-[2.5rem] transform rotate-3 scale-105 opacity-20 blur-xl"></div>
                     
-                    {{-- Grid Persegi Panjang dengan Shadow Hampir Transparan --}}
-                    <div class="lg:w-[50%] relative group">
-                        {{-- Lapisan Glow dibuat sangat kecil (inset-10) dan tipis (opacity-5) --}}
-                        <div class="absolute inset-10 bg-indigo-500/5 rounded-[3rem] blur-2xl group-hover:bg-indigo-500/10 transition-all duration-700"></div>
+                    <div class="relative bg-white/5 backdrop-blur-md p-2 rounded-[2rem] shadow-[0_30px_60px_rgba(0,0,0,0.5)] border border-white/10">
+                        <div class="bg-[#0f172a] rounded-t-[1.5rem] px-4 py-3 flex items-center border-b border-white/5">
+                            <div class="flex gap-2">
+                                <div class="w-3 h-3 rounded-full bg-[#ff5f56]"></div>
+                                <div class="w-3 h-3 rounded-full bg-[#ffbd2e]"></div>
+                                <div class="w-3 h-3 rounded-full bg-[#27c93f]"></div>
+                            </div>
+                        </div>
                         
-                        {{-- Frame Putih dengan shadow-sm (sangat halus) --}}
-                        <div class="relative p-5 bg-white rounded-[3rem] border border-slate-100 shadow-sm animate-float">
-                            <div class="rounded-[2.2rem] overflow-hidden bg-slate-50 border border-slate-50">
-                                <img src="{{ asset('images/visi-sekolah.png') }}" class="w-full aspect-video object-cover hover:scale-105 transition-transform duration-1000" alt="Visi">
+                        <div class="rounded-b-[1.5rem] overflow-hidden bg-[#0B1121] relative">
+                            <div class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-20 z-10 pointer-events-none"></div>
+                            <img src="{{ asset('images/ilustrasi-sekolah.png') }}" class="animate-float w-full h-auto object-cover relative z-0 opacity-90 hover:scale-105 transition-transform duration-700" alt="Ilustrasi Absensi Siswa">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+</section>
+
+    {{-- SECTION: TENTANG KAMI --}}
+<section id="tentang" class="relative pt-24 pb-20 lg:pt-32 lg:pb-32 overflow-hidden border-t border-white/5">
+    <div class="glow-orb top-0 right-0 pointer-events-none"></div>
+
+    <div class="container mx-auto px-6 lg:px-12 relative z-10">
+        <div class="max-w-3xl mx-auto text-center mb-16" data-aos="fade-up">
+            <div class="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 px-4 py-2 rounded-full text-[10px] font-extrabold mb-6 tracking-widest uppercase shadow-[0_0_10px_rgba(99,102,241,0.2)]">
+                <i class="fas fa-heart text-[8px]"></i> Mengenal Kami
+            </div>
+            <h2 class="text-4xl lg:text-5xl font-extrabold text-white mb-6 tracking-tight leading-tight">
+                Lebih Dekat dengan <br> 
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-blue-400 drop-shadow-sm">Sistem E-Absensi</span>
+            </h2>
+        </div>
+
+        {{-- SLIDER TENTANG KAMI --}}
+        <div x-data="{ aboutActive: 0, total: 3 }" x-init="setInterval(() => { aboutActive = (aboutActive + 1) % total }, 5000)" class="relative max-w-6xl mx-auto px-4">
+            <div class="relative overflow-hidden">
+                <div class="flex transition-transform duration-1000 ease-in-out" :style="`transform: translateX(-${aboutActive * 100}%)`" style="width: 100%;">
+                    
+                    {{-- Slide 1 --}}
+                    <div class="w-full flex-shrink-0 px-2 lg:px-4">
+                        <div class="flex flex-col lg:flex-row items-center gap-8 lg:gap-16">
+                            <div class="w-full lg:w-[50%] relative group text-center lg:text-left">
+                                <div class="relative glass-card p-3 rounded-[3rem] shadow-2xl">
+                                    <div class="rounded-[2.5rem] overflow-hidden bg-[#0B1121]">
+                                        <img src="{{ asset('images/misi-digitalisasi.png') }}" class="animate-float w-full aspect-video object-cover opacity-90" alt="Visi">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="w-full lg:w-[50%] mt-8 lg:mt-0 text-center lg:text-left">
+                                <h3 class="text-3xl font-extrabold text-white mb-6">Misi Digitalisasi</h3>
+                                <p class="text-slate-400 text-lg leading-relaxed mb-8">Kami hadir untuk membawa perubahan nyata dalam manajemen sekolah melalui teknologi tepat guna bagi seluruh activitas akademika di {{ $schoolName }}.</p>
+                                <div class="flex items-center gap-4 p-5 glass-card rounded-2xl shadow-lg inline-flex text-left">
+                                    <div class="bg-indigo-500/20 text-indigo-400 w-12 h-12 flex items-center justify-center rounded-xl border border-indigo-500/30">
+                                        <i class="fas fa-lightbulb"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-white text-sm">Inovasi Berkelanjutan</h4>
+                                        <p class="text-xs text-slate-400">Update teknologi berkala untuk Madrasah.</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="lg:w-[50%]">
-                        <h3 class="text-3xl font-extrabold text-slate-900 mb-6">Misi Digitalisasi Madrasah</h3>
-                        <p class="text-slate-500 text-lg leading-relaxed mb-8">
-                            Kami hadir untuk membawa perubahan nyata dalam manajemen sekolah melalui teknologi tepat guna bagi seluruh civitas akademika {{ $schoolName }}.
-                        </p>
-                        <div class="flex items-center gap-4 p-5 bg-white rounded-2xl border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-                            <div class="bg-indigo-600 text-white w-12 h-12 flex items-center justify-center rounded-xl">
-                                <i class="fas fa-lightbulb"></i>
+                    {{-- Slide 2 --}}
+                    <div class="w-full flex-shrink-0 px-2 lg:px-4">
+                        <div class="flex flex-col lg:flex-row-reverse items-center gap-8 lg:gap-16">
+                            <div class="w-full lg:w-[50%] relative group text-center lg:text-left">
+                                    <div class="relative glass-card p-3 rounded-[3rem] shadow-2xl">
+                                    <div class="rounded-[2.5rem] overflow-hidden bg-[#0B1121]">
+                                        <img src="{{ asset('images/protect-data.png') }}" class="animate-float w-full aspect-video object-cover opacity-90" alt="Keamanan">
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                <h4 class="font-bold text-slate-900 text-sm">Inovasi Berkelanjutan</h4>
-                                <p class="text-xs text-slate-500">Update teknologi berkala untuk Madrasah.</p>
+                            <div class="w-full lg:w-[50%] mt-8 lg:mt-0 text-center lg:text-left">
+                                <h3 class="text-3xl font-extrabold text-white mb-6">Prioritas Keamanan Data</h3>
+                                <p class="text-slate-400 text-lg leading-relaxed mb-8">Sistem database yang aman menjamin tidak ada manipulasi data absensi, menjaga integritas informasi di sekolah.</p>
+                                <div class="flex items-center gap-4 p-5 glass-card rounded-2xl shadow-lg inline-flex text-left">
+                                    <div class="bg-blue-500/20 text-blue-400 w-12 h-12 flex items-center justify-center rounded-xl border border-blue-500/30">
+                                        <i class="fas fa-shield-alt"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-white text-sm">Data Terproteksi</h4>
+                                        <p class="text-xs text-slate-400">Privasi adalah prioritas utama kami.</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    {{-- Slide 3 --}}
+                    <div class="w-full flex-shrink-0 px-2 lg:px-4">
+                        <div class="flex flex-col lg:flex-row items-center gap-8 lg:gap-16">
+                            <div class="w-full lg:w-[50%] relative group text-center lg:text-left">
+                             <div class="relative glass-card p-3 rounded-[3rem] shadow-2xl">
+                                <div class="rounded-[2.5rem] overflow-hidden bg-[#0B1121]">
+                                    <img src="{{ asset('images/parent.png') }}" class="animate-float w-full aspect-video object-cover opacity-90" alt="Kemitraan">
+                                </div>
+                            </div>
+                            </div>
+                            <div class="w-full lg:w-[50%] mt-8 lg:mt-0 text-center lg:text-left">
+                                <h3 class="text-3xl font-extrabold text-white mb-6">Membangun Kepercayaan</h3>
+                                <p class="text-slate-400 text-lg leading-relaxed mb-8">Transparansi laporan real-time memperkuat sinergi antara madrasah dan wali murid demi kesuksesan siswa.</p>
+                                <div class="flex items-center gap-4 p-5 glass-card rounded-2xl shadow-lg inline-flex text-left">
+                                    <div class="bg-green-500/20 text-green-400 w-12 h-12 flex items-center justify-center rounded-xl border border-green-500/30">
+                                        <i class="fas fa-users"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-white text-sm">Komunitas Solid</h4>
+                                        <p class="text-xs text-slate-400">Sinergi sekolah dan orang tua.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
-            {{-- Slide 2: Keamanan Data --}}
-            <div class="w-full flex-shrink-0 px-4">
-                <div class="flex flex-col lg:flex-row-reverse items-center gap-12 lg:gap-20">
-                    <div class="lg:w-[50%] relative group">
-                        <div class="absolute inset-10 bg-blue-500/5 rounded-[3rem] blur-2xl group-hover:bg-blue-500/10 transition-all duration-700"></div>
-                        <div class="relative p-5 bg-white rounded-[3rem] border border-slate-100 shadow-sm animate-float">
-                            <div class="rounded-[2.2rem] overflow-hidden bg-slate-50 border border-slate-50">
-                                <img src="{{ asset('images/keamanan-data.png') }}" class="w-full aspect-video object-cover hover:scale-105 transition-transform duration-1000" alt="Keamanan">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="lg:w-[50%]">
-                        <h3 class="text-3xl font-extrabold text-slate-900 mb-6">Prioritas Keamanan Data</h3>
-                        <p class="text-slate-500 text-lg leading-relaxed mb-8">
-                            Sistem database yang aman menjamin tidak ada manipulasi data absensi, menjaga integritas informasi di MI Nurul Amin.
-                        </p>
-                        <div class="flex items-center gap-4 p-5 bg-white rounded-2xl border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-                            <div class="bg-blue-600 text-white w-12 h-12 flex items-center justify-center rounded-xl">
-                                <i class="fas fa-shield-check"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-bold text-slate-900 text-sm">Data Terproteksi</h4>
-                                <p class="text-xs text-slate-500">Privasi adalah prioritas utama kami.</p>
-                            </div>
-                        </div>
-                    </div>
+            {{-- Navigasi Slider --}}
+            <div class="flex justify-between items-center mt-12 px-2 lg:px-6">
+                <div class="flex gap-2">
+                    <template x-for="i in [0, 1, 2]" :key="i">
+                        <div @click="aboutActive = i" :class="aboutActive === i ? 'w-10 bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'w-2 bg-slate-600'" class="h-2 rounded-full cursor-pointer transition-all duration-500"></div>
+                    </template>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="aboutActive = aboutActive === 0 ? 2 : aboutActive - 1" class="w-10 h-10 rounded-lg glass-card flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-all active:scale-90">
+                        <i class="fas fa-chevron-left text-xs"></i>
+                    </button>
+                    <button @click="aboutActive = aboutActive === 2 ? 0 : aboutActive + 1" class="w-10 h-10 rounded-lg glass-card flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-all active:scale-90">
+                        <i class="fas fa-chevron-right text-xs"></i>
+                    </button>
                 </div>
             </div>
-
-            {{-- Slide 3: Kemitraan --}}
-            <div class="w-full flex-shrink-0 px-4">
-                <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-                    <div class="lg:w-[50%] relative group">
-                        <div class="absolute inset-10 bg-green-500/5 rounded-[3rem] blur-2xl group-hover:bg-green-500/10 transition-all duration-700"></div>
-                        <div class="relative p-5 bg-white rounded-[3rem] border border-slate-100 shadow-sm animate-float">
-                            <div class="rounded-[2.2rem] overflow-hidden bg-slate-50 border border-slate-50">
-                                <img src="{{ asset('images/parents-gambar.png') }}" class="w-full aspect-video object-cover hover:scale-105 transition-transform duration-1000" alt="Kemitraan">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="lg:w-[50%]">
-                        <h3 class="text-3xl font-extrabold text-slate-900 mb-6">Membangun Kepercayaan</h3>
-                        <p class="text-slate-500 text-lg leading-relaxed mb-8">
-                            Transparansi laporan real-time memperkuat sinergi antara madrasah dan wali murid demi kesuksesan siswa.
-                        </p>
-                        <div class="flex items-center gap-4 p-5 bg-white rounded-2xl border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-                            <div class="bg-green-600 text-white w-12 h-12 flex items-center justify-center rounded-xl">
-                                <i class="fas fa-users"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-bold text-slate-900 text-sm">Komunitas Solid</h4>
-                                <p class="text-xs text-slate-500">Sinergi sekolah dan orang tua.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
         </div>
     </div>
-
-    {{-- Navigasi (Bersih & Rapi) --}}
-    <div class="flex justify-between items-center mt-12 px-6">
-        <div class="flex gap-2">
-            <template x-for="i in [0, 1, 2]" :key="i">
-                <div @click="aboutActive = i" 
-                     :class="aboutActive === i ? 'w-10 bg-indigo-600' : 'w-2 bg-slate-200'"
-                     class="h-2 rounded-full cursor-pointer transition-all duration-500"></div>
-            </template>
-        </div>
-        <div class="flex gap-2">
-            <button @click="aboutActive = aboutActive === 0 ? 2 : aboutActive - 1" class="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-slate-400 hover:text-indigo-600 border border-slate-100 shadow-sm transition-all active:scale-90">
-                <i class="fas fa-chevron-left text-xs"></i>
-            </button>
-            <button @click="aboutActive = aboutActive === 2 ? 0 : aboutActive + 1" class="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-slate-400 hover:text-indigo-600 border border-slate-100 shadow-sm transition-all active:scale-90">
-                <i class="fas fa-chevron-right text-xs"></i>
-            </button>
-        </div>
-    </div>
-</div>
-           
 </section>
 
-{{-- SECTION: FITUR (DENGAN SLIDER INTERAKTIF) --}}
-<section id="fitur" class="py-24 bg-slate-50 overflow-hidden">
-    <div class="container mx-auto px-6 lg:px-12">
-            {{-- Header Section (SUDAH RAPI & CENTER) --}}
+{{-- SECTION: FITUR --}}
+<section id="fitur" class="relative py-24 overflow-hidden border-t border-white/5">
+    <div class="glow-orb bottom-0 left-0 pointer-events-none"></div>
+
+    <div class="container mx-auto px-6 lg:px-12 relative z-10">
         <div class="max-w-3xl mx-auto text-center mb-16" data-aos="fade-up">
-            {{-- Badge Keunggulan --}}
-            <div class="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 text-indigo-600 px-4 py-2 rounded-full text-[10px] font-extrabold mb-6 tracking-widest uppercase">
-                <i class="fas fa-star text-[8px]"></i>
-                Keunggulan Sistem
+            <div class="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 px-4 py-2 rounded-full text-[10px] font-extrabold mb-6 tracking-widest uppercase shadow-[0_0_10px_rgba(99,102,241,0.2)]">
+                <i class="fas fa-star text-[8px]"></i> Keunggulan Sistem
             </div>
-
-            {{-- Judul Utama --}}
-            <h2 class="text-4xl lg:text-5xl font-extrabold text-slate-900 mb-6 tracking-tight leading-tight">
+            <h2 class="text-4xl lg:text-5xl font-extrabold text-white mb-6 tracking-tight leading-tight">
                 Fitur Utama <br> 
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500">
-                    Digitalisasi Madrasah
-                </span>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-blue-400 drop-shadow-sm">E-Absensi Siswa</span>
             </h2>
-
-            {{-- Deskripsi Tengah --}}
-            <p class="text-slate-500 text-lg leading-relaxed max-w-2xl mx-auto">
-                Sistem yang dirancang khusus untuk memenuhi kebutuhan sekolah modern dengan fokus utama pada kemudahan penggunaan, kecepatan akses, serta akurasi data yang terintegrasi secara real-time.
+            <p class="text-slate-400 text-lg leading-relaxed max-w-2xl mx-auto">
+                Sistem yang dirancang khusus untuk memenuhi kebutuhan sekolah modern dengan fokus utama pada kemudahan penggunaan dan kecepatan akses.
             </p>
         </div>
 
-        {{-- Slider Container --}}
-        <div x-data="{ 
-                active: 0, 
-                loop() {
-                    setInterval(() => { this.active = this.active === 2 ? 0 : this.active + 1 }, 5000)
-                } 
-            }" 
-            x-init="loop()"
-            class="relative">
-            
-            {{-- Bagian Kartu Fitur --}}
+        {{-- SLIDER FITUR --}}
+        <div x-data="{ active: 0, loop() { setInterval(() => { this.active = this.active === 2 ? 0 : this.active + 1 }, 5000) } }" x-init="loop()" class="relative">
             <div class="relative overflow-hidden">
-                <div class="flex transition-transform duration-700 ease-out" 
-                     :style="`transform: translateX(-${active * 100}%)`"
-                     style="width: 100%;">
+                <div class="flex transition-transform duration-700 ease-out" :style="`transform: translateX(-${active * 100}%)`" style="width: 100%;">
                     
-                    {{-- Fitur 1: QR Code --}}
+                    {{-- Fitur 1 --}}
                     <div class="w-full flex-shrink-0 px-2">
-                        <div class="bg-white p-10 rounded-[3rem] shadow-xl border border-slate-100 flex flex-col lg:flex-row items-center gap-12">
-                            <div class="lg:w-1/2">
-                                <div class="bg-indigo-100 w-16 h-16 flex items-center justify-center rounded-2xl text-indigo-600 mb-8 shadow-lg shadow-indigo-100">
+                        <div class="glass-card p-8 lg:p-12 rounded-[3rem] shadow-2xl flex flex-col lg:flex-row items-center gap-12 border-t border-l border-white/10">
+                            <div class="w-full lg:w-1/2 text-center lg:text-left">
+                                <div class="bg-indigo-500/20 w-16 h-16 flex items-center justify-center rounded-2xl text-indigo-400 mb-8 shadow-[0_0_15px_rgba(99,102,241,0.3)] border border-indigo-500/30 mx-auto lg:mx-0">
                                     <i class="fas fa-qrcode text-3xl"></i>
                                 </div>
-                                <h3 class="text-3xl font-extrabold text-slate-900 mb-6">Presensi Cepat via QR Code</h3>
-                                <p class="text-slate-500 text-lg leading-relaxed mb-8">Siswa hanya perlu melakukan scan kartu pelajar atau aplikasi di depan perangkat sekolah. Proses kurang dari 1 detik!</p>
-                                <ul class="space-y-3 text-slate-600 font-semibold">
-                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500"></i> Akurasi Waktu Real-time</li>
-                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500"></i> Mencegah Penitipan Absen</li>
+                                <h3 class="text-3xl font-extrabold text-white mb-6">Presensi Cepat via QR Code</h3>
+                                <p class="text-slate-400 text-lg leading-relaxed mb-8">Siswa hanya perlu melakukan scan kartu pelajar atau aplikasi di depan perangkat sekolah. Proses kurang dari 1 detik!</p>
+                                <ul class="space-y-3 text-slate-300 font-medium inline-block text-left">
+                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-indigo-400"></i> Akurasi Waktu Real-time</li>
+                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-indigo-400"></i> Mencegah Penitipan Absen</li>
                                 </ul>
                             </div>
-                            <div class="lg:w-1/2 bg-indigo-50 rounded-[2.5rem] p-8 flex justify-center">
-                                <img src="{{ asset('images/fitur-qr.png') }}" class="w-full max-w-xs animate-float" alt="QR Code Feature">
+                            <div class="w-full lg:w-1/2 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex justify-center backdrop-blur-md">
+                                <img src="{{ asset('images/fitur-qr.png') }}" class="w-full max-w-xs animate-float opacity-90" alt="QR Code Feature">
                             </div>
                         </div>
                     </div>
 
-                    {{-- Fitur 2: WhatsApp --}}
+                    {{-- Fitur 2 --}}
                     <div class="w-full flex-shrink-0 px-2">
-                        <div class="bg-white p-10 rounded-[3rem] shadow-xl border border-slate-100 flex flex-col lg:flex-row items-center gap-12">
-                            <div class="lg:w-1/2">
-                                <div class="bg-blue-100 w-16 h-16 flex items-center justify-center rounded-2xl text-green-600 mb-8 shadow-lg shadow-green-100">
+                        <div class="glass-card p-8 lg:p-12 rounded-[3rem] shadow-2xl flex flex-col lg:flex-row items-center gap-12 border-t border-l border-white/10">
+                            <div class="w-full lg:w-1/2 text-center lg:text-left">
+                                <div class="bg-green-500/20 w-16 h-16 flex items-center justify-center rounded-2xl text-green-400 mb-8 shadow-[0_0_15px_rgba(34,197,94,0.3)] border border-green-500/30 mx-auto lg:mx-0">
                                     <i class="fab fa-whatsapp text-3xl"></i>
                                 </div>
-                                <h3 class="text-3xl font-extrabold text-slate-900 mb-6">Notifikasi WhatsApp Orang Tua</h3>
-                                <p class="text-slate-500 text-lg leading-relaxed mb-8">Setiap siswa yang absen akan otomatis mengirimkan pesan ke nomor WhatsApp orang tua sebagai bentuk laporan kehadiran.</p>
-                                <ul class="space-y-3 text-slate-600 font-semibold">
-                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500"></i> Monitoring Jarak Jauh</li>
-                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500"></i> Ketenangan Pikiran Wali Murid</li>
+                                <h3 class="text-3xl font-extrabold text-white mb-6">Notifikasi WhatsApp Orang Tua</h3>
+                                <p class="text-slate-400 text-lg leading-relaxed mb-8">Setiap siswa yang absen otomatis mengirimkan pesan ke WA orang tua sebagai bentuk laporan kehadiran.</p>
+                                <ul class="space-y-3 text-slate-300 font-medium inline-block text-left">
+                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-400"></i> Monitoring Jarak Jauh</li>
+                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-400"></i> Ketenangan Pikiran Wali Murid</li>
                                 </ul>
                             </div>
-                            <div class="lg:w-1/2 bg-green-50 rounded-[2.5rem] p-8 flex justify-center">
-                                <img src="{{ asset('images/fitur-notif.png') }}" class="w-full max-w-xs animate-float" alt="WhatsApp Notification">
+                            <div class="w-full lg:w-1/2 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex justify-center backdrop-blur-md">
+                                <img src="{{ asset('images/fitur-notif.png') }}" class="w-full max-w-xs animate-float opacity-90" alt="WhatsApp Notification">
                             </div>
                         </div>
                     </div>
 
-                    {{-- Fitur 3: Rekap Laporan --}}
+                    {{-- Fitur 3 --}}
                     <div class="w-full flex-shrink-0 px-2">
-                        <div class="bg-white p-10 rounded-[3rem] shadow-xl border border-slate-100 flex flex-col lg:flex-row items-center gap-12">
-                            <div class="lg:w-1/2">
-                                <div class="bg-blue-100 w-16 h-16 flex items-center justify-center rounded-2xl text-orange-600 mb-8 shadow-lg shadow-orange-100">
+                        <div class="glass-card p-8 lg:p-12 rounded-[3rem] shadow-2xl flex flex-col lg:flex-row items-center gap-12 border-t border-l border-white/10">
+                            <div class="w-full lg:w-1/2 text-center lg:text-left">
+                                <div class="bg-orange-500/20 w-16 h-16 flex items-center justify-center rounded-2xl text-orange-400 mb-8 shadow-[0_0_15px_rgba(249,115,22,0.3)] border border-orange-500/30 mx-auto lg:mx-0">
                                     <i class="fas fa-chart-line text-3xl"></i>
                                 </div>
-                                <h3 class="text-3xl font-extrabold text-slate-900 mb-6">Rekap Laporan Otomatis</h3>
-                                <p class="text-slate-500 text-lg leading-relaxed mb-8">Admin dan Guru tidak perlu lagi merekap manual. Semua data tersimpan rapi dan bisa diunduh dalam format PDF/Excel.</p>
-                                <ul class="space-y-3 text-slate-600 font-semibold">
-                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500"></i> Hemat Waktu Administrasi</li>
-                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-green-500"></i> Data Akurat Tanpa Manipulasi</li>
+                                <h3 class="text-3xl font-extrabold text-white mb-6">Rekap Laporan Otomatis</h3>
+                                <p class="text-slate-400 text-lg leading-relaxed mb-8">Admin dan Guru tidak perlu merekap manual. Semua data tersimpan rapi dan bisa diunduh PDF/Excel.</p>
+                                <ul class="space-y-3 text-slate-300 font-medium inline-block text-left">
+                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-orange-400"></i> Hemat Waktu Administrasi</li>
+                                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-orange-400"></i> Data Akurat Tanpa Manipulasi</li>
                                 </ul>
                             </div>
-                            <div class="lg:w-1/2 bg-blue-50 rounded-[2.5rem] p-8 flex justify-center">
-                                <img src="{{ asset('images/fitur-rekap.png') }}" class="w-full max-w-xs animate-float" alt="Reporting Feature">
+                            <div class="w-full lg:w-1/2 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 flex justify-center backdrop-blur-md">
+                                <img src="{{ asset('images/fitur-rekap.png') }}" class="w-full max-w-xs animate-float opacity-90" alt="Reporting Feature">
                             </div>
                         </div> 
                     </div>
@@ -439,22 +459,17 @@
                 </div>
             </div>
 
-            {{-- Navigasi Slider (Tombol Panah) --}}
+            {{-- Navigasi Fitur --}}
             <div class="flex justify-center items-center gap-6 mt-12">
-                <button @click="active = active === 0 ? 2 : active - 1" class="w-14 h-14 rounded-2xl bg-white shadow-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:shadow-indigo-100 transition-all active:scale-90 border border-slate-100">
+                <button @click="active = active === 0 ? 2 : active - 1" class="w-14 h-14 rounded-2xl glass-card flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-all active:scale-90 border border-white/10">
                     <i class="fas fa-arrow-left"></i>
                 </button>
-                
-                {{-- Indikator Titik --}}
                 <div class="flex gap-3">
                     <template x-for="i in [0, 1, 2]" :key="i">
-                        <button @click="active = i" 
-                                :class="active === i ? 'w-10 bg-indigo-600' : 'w-3 bg-slate-200'"
-                                class="h-3 rounded-full transition-all duration-300"></button>
+                        <button @click="active = i" :class="active === i ? 'w-10 bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'w-3 bg-slate-600'" class="h-3 rounded-full transition-all duration-300"></button>
                     </template>
                 </div>
-
-                <button @click="active = active === 2 ? 0 : active + 1" class="w-14 h-14 rounded-2xl bg-white shadow-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:shadow-indigo-100 transition-all active:scale-90 border border-slate-100">
+                <button @click="active = active === 2 ? 0 : active + 1" class="w-14 h-14 rounded-2xl glass-card flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-all active:scale-90 border border-white/10">
                     <i class="fas fa-arrow-right"></i>
                 </button>
             </div>
@@ -468,7 +483,7 @@
         <div class="grid md:grid-cols-2 justify-between items-center gap-8">
             <div class="text-center md:text-left">
                 <h3 class="text-2xl font-bold mb-2">{{ $schoolName }}</h3>
-                <p class="text-slate-400 text-sm mb-4">Digitalisasi Absensi Madrasah Modern Indonesia</p>
+                <p class="text-slate-400 text-sm mb-4">Sistem Absensi Digital</p>
                 
                 {{-- Menampilkan Alamat & Kontak --}}
                 <div class="space-y-2 text-xs text-slate-500">

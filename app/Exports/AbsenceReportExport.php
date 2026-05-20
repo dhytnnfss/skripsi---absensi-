@@ -3,7 +3,6 @@
 namespace App\Exports;
 
 use App\Models\Absence;
-use Carbon\Carbon; // Tetap dipertahankan untuk type hinting
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -13,19 +12,43 @@ use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill; // Import Fill Class
 use Illuminate\Database\Eloquent\Collection; // 💡 Diperlukan untuk type hint Collection
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Events\AfterSheet;
+use Carbon\Carbon;
 
-class AbsenceReportExport implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithTitle
+class AbsenceReportExport implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize, WithStyles, WithTitle, WithEvents
 {
-    private $absences; // Koleksi data yang sudah difilter
+    private $absences;
     private $rowNumber = 0;
+    private $startDate;
+    private $endDate;
+    private $className;
 
-    /**
-     * 💡 PERBAIKAN KRITIS: Hanya menerima koleksi data yang sudah di-query dari Controller
-     */
-    public function __construct(Collection $absences)
+    public function __construct(Collection $absences, Carbon $startDate = null, Carbon $endDate = null, string $className = '')
     {
-        $this->absences = $absences;
+        $this->absences  = $absences;
+        $this->startDate = $startDate;
+        $this->endDate   = $endDate;
+        $this->className = $className;
     }
+
+    public function registerEvents(): array
+{
+    return [
+        AfterSheet::class => function (AfterSheet $event) {
+            $sheet = $event->sheet->getDelegate();
+
+            // Insert 2 baris di atas untuk judul dan periode
+            $sheet->insertNewRowBefore(1, 2);
+            $sheet->setCellValue('A1', "Laporan Absensi - {$this->className}");
+            $sheet->setCellValue('A2', "Periode: {$this->startDate->format('d/m/Y')} s/d {$this->endDate->format('d/m/Y')}");
+            $sheet->mergeCells('A1:H1');
+            $sheet->mergeCells('A2:H2');
+            $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+            $sheet->getStyle('A1:A2')->getAlignment()->setHorizontal('center');
+        },
+    ];
+}
 
     /**
      * Mengatur nama sheet/lembar kerja di Excel.
@@ -84,17 +107,16 @@ class AbsenceReportExport implements FromCollection, WithHeadings, WithMapping, 
     /**
      * Tambahkan style pada header (baris 1).
      */
-    public function styles(Worksheet $sheet)
-    {
-        return [
-            // Style baris pertama (Header)
-            1 => [
-                'font' => ['bold' => true, 'size' => 11, 'color' => ['argb' => 'FFFFFFFF']],
-                'fill' => [
-                    'fillType' => Fill::FILL_SOLID, // Menggunakan Fill Class yang di-import
-                    'color' => ['argb' => 'FF198754'], // Warna Hijau Sukses
-                ]
-            ],
-        ];
-    }
+   public function styles(Worksheet $sheet)
+{
+    return [
+        1 => [
+            'font' => ['bold' => true, 'size' => 11, 'color' => ['argb' => 'FFFFFFFF']],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'color' => ['argb' => 'FF1E40AF'], // ← ganti dari FF198754 ke FF1E40AF
+            ]
+        ],
+    ];
+}
 }

@@ -39,6 +39,7 @@ class AbsenceController extends Controller
         // Ambil log absensi terbaru untuk kelas ini
         $recentAbsences = Absence::with('student.class')
             ->whereDate('attendance_time', $today)
+            ->whereIn('status', ['Hadir', 'Terlambat'])
             ->whereHas('student', function ($query) use ($classId) {
                 $query->where('class_id', $classId);
             })
@@ -120,15 +121,16 @@ class AbsenceController extends Controller
         }
         
         // Catat Absensi Manual
+        $status = $request->status;
         Absence::create([
              'student_id' => $student->id,
              'attendance_time' => $currentTime,
-             'status' => $request->status,
+             'status' => $status,
              'notes' => $request->notes,
              'recorded_by' => Auth::check() ? Auth::user()->name : 'Manual',
         ]);
 
-        return redirect()->route('walikelas.absensi.manual.index')->with('success', "Status {$student->name} berhasil dicatat sebagai " . $request->status . '.');
+        return redirect()->route('walikelas.absensi.manual.index')->with('success', "Status {$student->name} berhasil dicatat sebagai " . $status . '.');
     }
     
     // -----------------------------------------------------------------
@@ -157,15 +159,15 @@ class AbsenceController extends Controller
         }
         
         $parent = $student->parents->first();
-       $parentPhone = $parent ? $parent->phone_number : null;
+        $parentPhone = $parent ? $parent->phone_number : null;
         
-        // 1. Muat Semua Pengaturan Absensi (termasuk waktu pulang)
-        $settings = Cache::remember('attendance_settings', 60*60, function () {
+        // 🛠️ SEKARANG AMAN: Cache diturunkan ke 1 detik agar responsif membaca perubahan UI Admin saat testing
+        $settings = Cache::remember('attendance_settings', 1, function () {
              return Setting::whereIn('key', ['attendance_start_time', 'late_tolerance_minutes', 'attendance_end_time'])
                             ->pluck('value', 'key');
         });
 
-       // 💡 Tentukan Jam Pulang berdasarkan kelas siswa.
+        // 💡 Tentukan Jam Pulang berdasarkan kelas siswa.
         // Jika kelas punya jam pulang khusus, pakai jam pulang kelas.
         // Jika kosong, pakai jam pulang umum dari pengaturan.
         $classDismissalTime = ($student->class && $student->class->dismissal_time)
@@ -176,6 +178,7 @@ class AbsenceController extends Controller
         $displayEndTime = substr($endTimeSetting, 0, 5);
 
         $designatedEndTime = Carbon::parse($today->format('Y-m-d') . ' ' . $displayEndTime);
+        
         // --- Cek Record Absensi Hari Ini ---
         $existingAbsence = Absence::where('student_id', $student->id)
                                  ->whereDate('attendance_time', $today)
@@ -211,7 +214,6 @@ class AbsenceController extends Controller
                 'student' => ['name' => $student->name, 'class' => $student->class->name ?? 'N/A'],
                 'type' => 'OUT'
             ]);
-
         } 
         
         // 3. Mencegah scan kedua kali (sudah masuk, sudah pulang, atau sudah dicatat)
@@ -223,7 +225,6 @@ class AbsenceController extends Controller
         }
 
         // 4. LOGIC SCAN IN (MASUK/TERLAMBAT)
-        
         $startTimeSetting = $settings['attendance_start_time'] ?? '07:00';
         $toleranceSetting = $settings['late_tolerance_minutes'] ?? 10;
         
@@ -236,7 +237,11 @@ class AbsenceController extends Controller
         $status = 'Hadir';
         $lateDuration = null;
 
-        if ($currentTime->greaterThan($toleranceTime)) {
+        // 🛠️ SEKARANG AMAN: Perbandingan berbasis Jam:Menit murni, agar abaikan hitungan detik sistem
+        $currentTimeString = $currentTime->format('H:i');
+        $toleranceTimeString = $toleranceTime->format('H:i');
+
+        if ($currentTimeString > $toleranceTimeString) {
              $status = 'Terlambat';
              $lateDuration = $currentTime->diffInMinutes($startTime); 
         }
@@ -326,20 +331,22 @@ class AbsenceController extends Controller
              'status' => 'required|in:Hadir,Terlambat,Sakit,Izin,Alpha',
              'notes' => 'nullable|string|max:500',
              'nis' => 'required|string|exists:students,nis',
-             // 💡 BARU: Validasi Alasan Koreksi
              'correction_reason' => 'required|string|max:500', 
         ]);
         
         $correctedBy = Auth::check() ? Auth::user()->name : 'System';
 
-        // Update status, notes, dan field audit
+        // Update status, reason, dan field audit
         $attendance->update([
              'status' => $request->status,
-             'notes' => $request->notes,
+             
+             // 🔒 AMAN: Mengarahkan isi form 'notes' ke kolom database yang benar ('reason')
+             'reason' => $request->notes, 
+             
              // Jika statusnya non-kehadiran, pastikan checkout_time null (logika lama)
              'checkout_time' => in_array($request->status, ['Sakit', 'Izin', 'Alpha']) ? null : $attendance->checkout_time,
              
-             // 💡 FIELD AUDIT BARU
+             // Field audit penanda koreksi walas
              'is_manual_corrected' => true,
              'corrected_by' => $correctedBy,
              'correction_note' => $request->correction_reason,
@@ -347,6 +354,7 @@ class AbsenceController extends Controller
 
         return redirect()->route('walikelas.absensi.manual.index')->with('success', "Status absensi {$attendance->student->name} berhasil diperbarui (Audit Logged).");
     }
+
     /**
      * 💡 [FITUR BARU] Mengirim notifikasi WhatsApp massal untuk semua siswa yang Absen (Sakit/Izin/Alpha) hari ini.
      * @param WhatsAppService $waService Service WA (di-inject oleh Laravel)
@@ -409,10 +417,8 @@ class AbsenceController extends Controller
                     } else {
                         $failedCount++;
                         Log::error("Fonnte reject message for: {$student->name}");
-
-                       
                     }
-                     sleep(1);
+                    sleep(1);
                 } catch (\Exception $e) {
                     // Jika cURL mati (undefined function curl_init), error akan ditangkap di sini
                     Log::error("WA Service Crash: " . $e->getMessage());
@@ -436,6 +442,6 @@ class AbsenceController extends Controller
             return redirect()->back()->with('success', $msgSuccess);
         }
 
-        return redirect()->back()->with('error', "❌ Gagal mengirim notifikasi. Pastikan Fonnte Connected dan nomor HP benar.");
+        return redirect()->back()->with('error', "❌ Gagal mengirim notifikasi. Pastikan API Connected dan nomor HP benar.");
     }
 }

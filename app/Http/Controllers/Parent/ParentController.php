@@ -62,8 +62,15 @@ class ParentController extends Controller
             ->get();
 
         // Riwayat absensi tidak dimuat di sini lagi, hanya statistik
-        $absences = collect(); // Kirim koleksi kosong agar view tidak error
-        $dailyStatus = []; 
+        // Ambil 5 absensi terbaru untuk preview di dashboard
+        $absences = Absence::with('student.class')
+            ->whereIn('student_id', $studentIds)
+            ->where('attendance_time', '>=', Carbon::now()->subDays(30))
+            ->orderBy('attendance_time', 'desc')
+            ->take(5)
+            ->get();
+        $dailyStatus = []; // Kirim koleksi kosong agar view tidak error
+       
         
         return view('orangtua.dashboard', [
             'user' => $user,
@@ -100,8 +107,7 @@ class ParentController extends Controller
             ->whereIn('student_id', $studentIds)
             ->where('attendance_time', '>=', Carbon::now()->subDays(30))
             ->orderBy('attendance_time', 'desc')
-            ->paginate(30); 
-
+            ->get();
         return view('orangtua.report.index', compact('parentRecord', 'absences'));
     }
 
@@ -130,10 +136,17 @@ class ParentController extends Controller
         $fileName = 'Riwayat_Absensi_' . str_replace(' ', '_', $parentName) . '_' . Carbon::now()->format('Ymd_His');
 
         if ($format === 'pdf') {
-            // Jika Anda ingin mengimplementasikan PDF, Anda akan menggunakan DomPDF/Snappy di sini
-            // Untuk saat ini, kita fokus pada Excel
-            return redirect()->back()->with('error', 'Export PDF belum diimplementasikan. Gunakan Excel.');
-        }
+            $data = [
+                'absences'   => $absencesToExport,
+                'parentName' => $parentName,
+                'startDate'  => Carbon::now()->subDays(30),
+                'endDate'    => Carbon::now(),
+            ];
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('orangtua.report.pdf_template', $data);
+
+    return $pdf->stream($fileName . '.pdf');
+}
 
         // Export ke Excel (XLSX)
         return Excel::download(new ParentAbsenceExport($absencesToExport), $fileName . '.xlsx');

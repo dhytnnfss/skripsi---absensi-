@@ -167,9 +167,18 @@
                         {{-- Kelola Pengumuman --}}
                         <li>
                             <a href="{{ route('announcements.index') }}"
-                               class="flex items-center p-2.5 rounded-md transition duration-150 {{ isActive('admin/announcements*') ? $activeClass : $defaultClass }}">
+                            class="flex items-center p-2.5 rounded-md transition duration-150 {{ isActive('admin/announcements*') ? $activeClass : $defaultClass }}">
                                 <i class="fas fa-bullhorn w-5 h-5 mr-3"></i>
                                 <span class="text-sm">Kelola Pengumuman</span>
+                            </a>
+                        </li>
+
+                        {{-- Hari Libur --}}
+                        <li>
+                            <a href="{{ route('admin.holidays.index') }}"
+                            class="flex items-center p-2.5 rounded-md transition duration-150 {{ isActive('admin/holidays*') ? $activeClass : $defaultClass }}">
+                                <i class="fas fa-calendar-times w-5 h-5 mr-3"></i>
+                                <span class="text-sm">Hari Libur</span>
                             </a>
                         </li>
 

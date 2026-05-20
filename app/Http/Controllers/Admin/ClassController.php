@@ -44,13 +44,14 @@ class ClassController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            // 🔥 PERBAIKAN UTAMA: Mengubah unique:class_models,name menjadi unique:classes,name
             'name' => 'required|string|max:255|unique:classes,name', 
-            
-            'grade' => 'required|integer|min:1|max:12', 
+            'grade' => 'required|integer|min:1|max:6',
             'major' => 'nullable|string|max:100',
             'description' => 'nullable|string|max:500',
-            'dismissal_time' => 'nullable|date_format:H:i',
+            'dismissal_time' => 'required|date_format:H:i',
+        ], [
+            'dismissal_time.required' => 'Jam pulang kelas wajib diisi.',
+            'dismissal_time.date_format' => 'Format jam pulang harus berupa Jam:Menit (contoh: 16:45).',
         ]);
 
         ClassModel::create($request->all());
@@ -73,17 +74,17 @@ class ClassController extends Controller
     /**
      * Perbarui data kelas. (UPDATE - Store)
      */
-    public function update(Request $request, ClassModel $class)
+   public function update(Request $request, ClassModel $class)
     {
         $request->validate([
-            // 🔥 PERBAIKAN UTAMA: Mengubah unique:class_models,name menjadi unique:classes,name
-            // Memastikan unik, kecuali record ini sendiri
             'name' => 'required|string|max:255|unique:classes,name,' . $class->id, 
-            
             'grade' => 'required|integer|min:1|max:12', 
             'major' => 'nullable|string|max:100',
             'description' => 'nullable|string|max:500',
-            'dismissal_time' => 'nullable|date_format:H:i',
+            'dismissal_time' => 'required|date_format:H:i',
+        ], [
+            'dismissal_time.required' => 'Jam Pulang Kelas wajib diisi.',
+            'dismissal_time.date_format' => 'Format jam pulang harus berupa Jam:Menit (contoh: 16:45).',
         ]);
 
         $class->update($request->all());

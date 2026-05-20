@@ -25,6 +25,7 @@ use App\Http\Controllers\WaliKelas\ParentController as WaliKelasParentController
 use App\Http\Controllers\WaliKelas\ReportController as WaliKelasReportController;
 use App\Http\Controllers\WaliKelas\StudentController as WaliKelasStudentController;
 use App\Http\Controllers\WaliKelas\DashboardController as WaliKelasDashboardController;
+use App\Http\Controllers\Admin\HolidayController;
 
 // =======================================================
 // 1. RUTE PUBLIK & OTENTIKASI
@@ -56,6 +57,11 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
     Route::resource('schedules', ScheduleController::class)->names('admin.schedules');
     Route::resource('announcements', AnnouncementController::class)->names('announcements');
 
+    // Hari Libur
+    Route::get('holidays', [HolidayController::class, 'index'])->name('admin.holidays.index');
+    Route::post('holidays', [HolidayController::class, 'store'])->name('admin.holidays.store');
+    Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->name('admin.holidays.destroy');
+
     // --- RUTE SISWA (STUDENTS) ---
     Route::prefix('students')->group(function () {
         Route::get('{student}/barcode', [StudentController::class, 'generateBarcode'])->name('students.barcode');
@@ -69,6 +75,7 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
         Route::resource('/', StudentController::class, ['parameters' => ['' => 'student']])
              ->names('students')->except(['show']); 
     });
+    
 
     // =======================================================
     // RUTE MANAJEMEN PENGGUNA (USERS)
@@ -95,12 +102,13 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->group(function
     // =======================================================
     // RUTE MODUL LAPORAN & PENGATURAN
     // =======================================================
-    Route::prefix('report')->group(function () {
-        Route::get('/', [ReportController::class, 'index'])->name('report.index');
-        Route::get('generate', [ReportController::class, 'generate'])->name('report.generate');
-        Route::get('export/excel', [ReportController::class, 'exportExcel'])->name('report.export.excel');
-        Route::get('export/pdf', [ReportController::class, 'exportPdf'])->name('report.export.pdf');
-    });
+   Route::prefix('report')->group(function () {
+    Route::get('/', [ReportController::class, 'index'])->name('report.index');
+    Route::get('generate', [ReportController::class, 'generate'])->name('report.generate');
+    Route::get('export/excel', [ReportController::class, 'exportExcel'])->name('report.export.excel');
+    Route::get('export/excel-rekap', [ReportController::class, 'exportExcelRekap'])->name('report.export.excel-rekap'); // ← TAMBAH INI
+    Route::get('export/pdf', [ReportController::class, 'exportPdf'])->name('report.export.pdf');
+});
 
     // Modul Pengaturan
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index');

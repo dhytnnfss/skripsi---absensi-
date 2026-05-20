@@ -85,7 +85,7 @@
                                 id="name"
                                 class="{{ $baseInputClass }} border {{ $nameStatusClass }}"
                                 value="{{ old('name', $class->name) }}"
-                                placeholder="Contoh: X RPL 1"
+                                placeholder="Contoh: 1A, 2B, 6C"
                                 required
                                 autofocus>
                             @error('name')
@@ -95,7 +95,8 @@
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {{-- 2. Tingkat (Grade 1-12) --}}
+                           
+                        {{-- 2. Tingkat (Grade 1-6) --}}
                             <div class="mb-5">
                                 <label for="grade" class="block text-sm font-semibold text-gray-700 mb-1">Tingkat / Kelas <span class="text-red-600">*</span></label>
                                 @php $gradeStatusClass = $errors->has('grade') ? $errorClass : $normalClass; @endphp
@@ -104,11 +105,10 @@
                                         class="select2bs4 border {{ $gradeStatusClass }}" 
                                         required
                                         style="width: 100%;">
-                                    <option value="">Pilih Tingkat (1-12)</option>
-                                    @for ($i = 1; $i <= 12; $i++)
+                                    <option value="">Pilih Tingkat (1-6)</option>
+                                    @for ($i = 1; $i <= 6; $i++)
                                         <option value="{{ $i }}" {{ old('grade', $class->grade) == $i ? 'selected' : '' }}>
                                             Kelas {{ $i }} 
-                                            @if ($i <= 6) (SD) @elseif ($i <= 9) (SMP) @else (SMA/SMK) @endif
                                         </option>
                                     @endfor
                                 </select>
@@ -116,36 +116,30 @@
                                     <p class="mt-2 text-sm text-red-600 flex items-center"><i class="fas fa-exclamation-circle mr-1"></i> {{ $message }}</p>
                                 @enderror
                             </div>
-                            
-                            {{-- 3. Jurusan --}}
-                            <div class="mb-5">
-                                <label for="major" class="block text-sm font-semibold text-gray-700 mb-1">Jurusan</label>
-                                @php $majorStatusClass = $errors->has('major') ? $errorClass : $normalClass; @endphp
-                                <select name="major" 
-                                        id="major" 
-                                        class="select2bs4 border {{ $majorStatusClass }}" 
-                                        style="width: 100%;">
-                                    <option value="">Pilih Jurusan (Opsional)</option>
-                                    @foreach([ 'UMUM'] as $major)
-                                        <option value="{{ $major }}" {{ old('major', $class->major ?? '') == $major ? 'selected' : '' }}>
-                                            {{ $major }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                                        
+                                    {{-- 3. Jurusan (readonly, mutlak UMUM) --}}
+                                <div class="mb-5">
+                                    <label for="major" class="block text-sm font-semibold text-gray-700 mb-1">Jurusan</label>
+                                    <input type="text" 
+                                        value="UMUM" 
+                                        class="border rounded px-3 py-2 w-full bg-gray-100 text-gray-500 cursor-not-allowed"
+                                        readonly>
+                                    <input type="hidden" name="major" value="UMUM">
+                                    <small class="mt-1 text-xs text-gray-500 block">Jurusan bersifat tetap.</small>
+            
                                 @error('major')
                                     <p class="mt-2 text-sm text-red-600 flex items-center"><i class="fas fa-exclamation-circle mr-1"></i> {{ $message }}</p>
                                 @enderror
-                                <small class="mt-1 text-xs text-gray-500 block">Pilih "UMUM" jika tidak ada jurusan khusus.</small>
+                               
                             </div>
                         </div>
 
                         {{-- Jam Pulang Kelas --}}
                         <div class="mb-5">
-                            <label for="dismissal_time" class="block text-sm font-semibold text-gray-700 mb-1">
-                                Jam Pulang Kelas
-                            </label>
-
-                            @php $dismissalTimeStatusClass = $errors->has('dismissal_time') ? $errorClass : $normalClass; @endphp
+                                <label for="dismissal_time" class="block text-sm font-semibold text-gray-700 mb-1">
+                                    Jam Pulang Kelas <span class="text-red-600">*</span>
+                                </label>
+                             @php $dismissalTimeStatusClass = $errors->has('dismissal_time') ? $errorClass : $normalClass; @endphp
 
                             <input type="time"
                                 name="dismissal_time"
@@ -249,16 +243,33 @@
                 {{-- CARD BODY INFO --}}
                 <div class="p-6">
                     
-                    {{-- Tips Card (Mengganti alert-info ke Tailwind) --}}
-                    <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 mb-6 text-indigo-700 rounded-lg">
-                        <h6 class="text-base font-bold mb-2 flex items-center">
-                            <i class="fas fa-lightbulb mr-2"></i>Tips:
+                   {{-- Tips Card (Mengganti alert-info ke Tailwind) --}}
+                    <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 mb-6 rounded-lg">
+                        <h6 class="text-base font-bold mb-3 flex items-center text-indigo-800">
+                            <i class="fas fa-lightbulb mr-2 text-indigo-500"></i>Tips Panduan:
                         </h6>
-                        <ul class="mb-0 pl-3 text-sm list-disc list-inside text-gray-700">
-                            <li>**Tingkat (Grade)**: Gunakan angka 1 sampai 12 untuk semua jenjang.</li>
-                            <li>**Nama Kelas** harus tetap unik.</li>
-                            <li>Penghapusan kelas hanya bisa dilakukan jika tidak ada siswa atau wali kelas yang ditugaskan.</li>
-                        </ul>
+                        
+                        <div class="space-y-2.5">
+                            <div class="flex items-start gap-2">
+                                <i class="fas fa-check text-indigo-500 text-xs mt-1 flex-shrink-0"></i>
+                                <p class="text-sm text-gray-700">Tingkat yang tersedia: <span class="font-semibold text-gray-800">Kelas 1 sampai 6 (MI)</span>.</p>
+                            </div>
+
+                            <div class="flex items-start gap-2">
+                                <i class="fas fa-check text-indigo-500 text-xs mt-1 flex-shrink-0"></i>
+                                <p class="text-sm text-gray-700">Nama Kelas harus <span class="font-semibold text-gray-800">unik</span> (tidak boleh ada yang sama).</p>
+                            </div>
+
+                            <div class="flex items-start gap-2">
+                                <i class="fas fa-check text-indigo-500 text-xs mt-1 flex-shrink-0"></i>
+                                <p class="text-sm text-gray-700"><span class="font-semibold text-gray-800">Jam Pulang Kelas wajib diisi</span> karena jadwal kepulangan tiap tingkatan kelas bisa berbeda.</p>
+                            </div>
+
+                            <div class="flex items-start gap-2">
+                                <i class="fas fa-check text-indigo-500 text-xs mt-1 flex-shrink-0"></i>
+                                <p class="text-sm text-gray-700">Penghapusan kelas hanya bisa dilakukan jika tidak ada siswa atau wali kelas yang ditugaskan.</p>
+                            </div>
+                        </div>
                     </div>
 
                     {{-- Detail Saat Ini (Mengganti styling Bootstrap) --}}
@@ -268,6 +279,7 @@
                             <div class="flex justify-between"><span>Nama:</span> <strong class="text-gray-800">{{ $class->name }}</strong></div>
                             <div class="flex justify-between"><span>Tingkat:</span> <strong class="text-gray-800">{{ $class->grade }}</strong></div>
                             <div class="flex justify-between"><span>Jurusan:</span> <strong class="text-gray-800">{{ $class->major ?? '-' }}</strong></div>
+                            <div class="flex justify-between"><span>Jam Pulang Kelas:</span> <strong class="text-gray-800">{{ $class->dismissal_time ? \Carbon\Carbon::parse($class->dismissal_time)->format('H:i') : '-' }}</strong></div>
                             <div class="flex justify-between pt-2 border-t border-gray-200">
                                 <span>Status:</span>
                                 <span class="px-3 py-1 text-xs font-bold rounded-full 

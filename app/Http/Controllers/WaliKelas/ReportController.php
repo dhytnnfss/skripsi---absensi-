@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Carbon\Carbon; // Pastikan Carbon diimport
 use App\Models\ClassModel; // Pastikan ClassModel diimport
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\Holiday;
 
 class ReportController extends Controller
 {
@@ -65,12 +66,14 @@ class ReportController extends Controller
                 $currentDay = $startOfMonth->copy()->day($i);
                 
                 // 💡 PERBAIKAN KUNCI: Pengecekan Masa Depan
-                if ($currentDay->isFuture()) {
-                    // MASA DEPAN: Tandai sebagai Belum Terjadi
-                    $recapData[$id]['status_by_day'][$i] = 'N/A'; 
+                    if ($currentDay->isFuture()) {
+                    $recapData[$id]['status_by_day'][$i] = 'N/A';
+                } elseif ($currentDay->isWeekend()) {
+                    $recapData[$id]['status_by_day'][$i] = 'N/A';
+                } elseif (\App\Models\Holiday::where('date', $currentDay->format('Y-m-d'))->exists()) {
+                    $recapData[$id]['status_by_day'][$i] = 'N/A';
                 } else {
-                    // HARI INI atau MASA LALU: Default ke Alpha
-                    $recapData[$id]['status_by_day'][$i] = 'Alpha'; 
+                    $recapData[$id]['status_by_day'][$i] = 'Alpha';
                 }
             }
         }
