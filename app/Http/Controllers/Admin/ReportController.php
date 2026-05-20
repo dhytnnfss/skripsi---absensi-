@@ -241,48 +241,8 @@ class ReportController extends Controller
         $classId = $class->id;
 
         // ============================================================
-        // AUTO-ALFA: Hanya proses jika laporan mencakup hari ini
-        // ============================================================
-            $today = Carbon::today();
-
-            // Skip auto-alfa kalau weekend atau hari libur
-            $isWeekend = $today->isWeekend();
-           $isHoliday = Holiday::where('date', $today->format('Y-m-d'))->exists();
-
-            if ($startDate->lte($today) && $endDate->gte($today) && !$isWeekend && !$isHoliday) {
-
-                $classDismissalTime = $class->dismissal_time
-                ? substr($class->dismissal_time, 0, 5)
-                : null;
-
-            $endTimeSetting = $classDismissalTime
-                ?? \App\Models\Setting::where('key', 'attendance_end_time')->value('value')
-                ?? '15:00';
-
-            $jamPulang = Carbon::parse($today->format('Y-m-d') . ' ' . $endTimeSetting);
-
-            if (Carbon::now()->greaterThanOrEqualTo($jamPulang)) {
-
-                $students = Student::where('class_id', $classId)
-                    ->where('status', 'active')
-                    ->get();
-
-                foreach ($students as $student) {
-                    $sudahAbsen = Absence::where('student_id', $student->id)
-                        ->whereDate('attendance_time', $today)
-                        ->exists();
-
-                    if (!$sudahAbsen) {
-                        Absence::create([
-                            'student_id'      => $student->id,
-                            'attendance_time' => $jamPulang,
-                            'status'          => 'Alpha',
-                            'recorded_by'     => 'System Auto',
-                        ]);
-                    }
-                }
-            }
-        }
+        // AUTO-ALFA: Sekarang sudah ditangani oleh Scheduler secara profesional
+        // (Lihat file app/Console/Commands/AutoMarkAlpha.php dan routes/console.php)
         // ============================================================
 
         $absences = $this->getReportData($startDate, $endDate, $classId);
